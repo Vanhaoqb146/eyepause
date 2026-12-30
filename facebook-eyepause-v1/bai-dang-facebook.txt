@@ -1,0 +1,15 @@
+﻿Mải làm đến mức quên nghỉ mắt? Mình vừa làm xong EyePause, một app nhắc nghỉ mắt miễn phí cho Windows. 🌿
+
+Mình viết phần lõi bằng Rust để bộ đếm và lời nhắc chạy gọn trong khay hệ thống. Đóng cửa sổ chính, EyePause vẫn nhắc bạn đến giờ nghỉ.
+
+Mở app và chọn chế độ 20–20–20. Sau 20 phút làm việc, EyePause nhắc bạn nhìn vào một điểm cách khoảng 6 mét trong 20 giây.
+
+Nếu thích làm việc theo phiên, bạn có thể chọn Pomodoro 25/5, Deep Work 45/5 hoặc tự đặt thời gian. Kiểu nhắc “Nhẹ nhàng” hiện ở góc màn hình để bạn vẫn có thể gõ tiếp trong cửa sổ đang dùng.
+
+App dùng được offline và lưu thống kê trên máy.
+
+⬇️ Mình để link tải EyePause v1.0 ở bình luận đầu tiên. Có bản cài và bản portable cho Windows x64.
+
+Nếu dùng thử, cho mình biết lời nhắc có đến đúng lúc với nhịp làm việc của bạn không nhé!
+
+#EyePause #RustLang #LepCodeAI

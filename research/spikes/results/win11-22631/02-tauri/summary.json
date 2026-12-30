@@ -1,0 +1,181 @@
+{
+  "variant": "tauri",
+  "trial": 2,
+  "exe_bytes": 8532992,
+  "root_pid": 17484,
+  "tray_ready_s": 0.056685099998503574,
+  "from_tray_open_s": 0.628145399999994,
+  "wts_register_ok": true,
+  "real_close_s": 0.03665010000077018,
+  "checked_until_s": 76.01602529999946,
+  "profile_crosscheck": {
+    "before": {
+      "job_pids": [
+        17484
+      ],
+      "profile_pids": [],
+      "browser_pids": [],
+      "outside_job": []
+    },
+    "open": {
+      "job_pids": [
+        1876,
+        17296,
+        17484,
+        18268,
+        22988,
+        23536,
+        23988
+      ],
+      "profile_pids": [
+        1876,
+        17296,
+        18268,
+        22988,
+        23536,
+        23988
+      ],
+      "browser_pids": [
+        23988
+      ],
+      "outside_job": []
+    },
+    "after": {
+      "job_pids": [
+        17484
+      ],
+      "profile_pids": [],
+      "browser_pids": [],
+      "outside_job": []
+    }
+  },
+  "functional": {},
+  "statistics": {
+    "before": {
+      "samples": 16,
+      "transient_misses": 0,
+      "seconds": 15.000445499999842,
+      "cpu_percent_host": 0.0,
+      "private_ws_p50_bytes": 1630208.0,
+      "private_ws_p95_bytes": 1630208,
+      "private_ws_peak_bytes": 1630208,
+      "ws_peak_bytes": 11137024,
+      "private_commit_peak_bytes": 2211840,
+      "process_range": [
+        1,
+        1
+      ]
+    },
+    "open": {
+      "samples": 26,
+      "transient_misses": 0,
+      "seconds": 25.000505099998918,
+      "cpu_percent_host": 0.019530855398598373,
+      "private_ws_p50_bytes": 111915008.0,
+      "private_ws_p95_bytes": 112521216,
+      "private_ws_peak_bytes": 112558080,
+      "ws_peak_bytes": 360415232,
+      "private_commit_peak_bytes": 179957760,
+      "process_range": [
+        7,
+        7
+      ]
+    },
+    "after": {
+      "samples": 77,
+      "transient_misses": 0,
+      "seconds": 76.0005358999988,
+      "cpu_percent_host": 0.0,
+      "private_ws_p50_bytes": 3084288,
+      "private_ws_p95_bytes": 3178496,
+      "private_ws_peak_bytes": 96731136,
+      "ws_peak_bytes": 301441024,
+      "private_commit_peak_bytes": 155111424,
+      "process_range": [
+        1,
+        6
+      ]
+    },
+    "after_steady": {
+      "samples": 17,
+      "transient_misses": 0,
+      "seconds": 16.00000959999852,
+      "cpu_percent_host": 0.0,
+      "private_ws_p50_bytes": 3084288,
+      "private_ws_p95_bytes": 3084288,
+      "private_ws_peak_bytes": 3084288,
+      "ws_peak_bytes": 21020672,
+      "private_commit_peak_bytes": 4468736,
+      "process_range": [
+        1,
+        1
+      ]
+    }
+  },
+  "after_checkpoints": {
+    "5": {
+      "sample": 47,
+      "phase": "after",
+      "seconds_in_phase": 5.000410499998907,
+      "seconds_after_close": 5.015877699999692,
+      "at_s": 11905.014517,
+      "cpu_ticks_100ns": 3281250,
+      "total_processes": 7,
+      "processes": 1,
+      "missed_exits": 0,
+      "owned_hwnds": 3,
+      "private_ws_bytes": 3100672,
+      "ws_bytes": 21037056,
+      "private_commit_bytes": 4501504,
+      "handles": 263
+    },
+    "15": {
+      "sample": 57,
+      "phase": "after",
+      "seconds_in_phase": 15.000434599998698,
+      "seconds_after_close": 15.015901799999483,
+      "at_s": 11915.0145411,
+      "cpu_ticks_100ns": 3281250,
+      "total_processes": 7,
+      "processes": 1,
+      "missed_exits": 0,
+      "owned_hwnds": 3,
+      "private_ws_bytes": 3100672,
+      "ws_bytes": 21037056,
+      "private_commit_bytes": 4501504,
+      "handles": 263
+    },
+    "30": {
+      "sample": 72,
+      "phase": "after",
+      "seconds_in_phase": 30.00023019999935,
+      "seconds_after_close": 30.015697400000136,
+      "at_s": 11930.0143367,
+      "cpu_ticks_100ns": 3281250,
+      "total_processes": 7,
+      "processes": 1,
+      "missed_exits": 0,
+      "owned_hwnds": 3,
+      "private_ws_bytes": 3084288,
+      "ws_bytes": 21020672,
+      "private_commit_bytes": 4468736,
+      "handles": 263
+    },
+    "60": {
+      "sample": 102,
+      "phase": "after",
+      "seconds_in_phase": 60.00054850000015,
+      "seconds_after_close": 60.016015700000935,
+      "at_s": 11960.014655,
+      "cpu_ticks_100ns": 3281250,
+      "total_processes": 7,
+      "processes": 1,
+      "missed_exits": 0,
+      "owned_hwnds": 3,
+      "private_ws_bytes": 3084288,
+      "ws_bytes": 21020672,
+      "private_commit_bytes": 4468736,
+      "handles": 262
+    }
+  }
+}

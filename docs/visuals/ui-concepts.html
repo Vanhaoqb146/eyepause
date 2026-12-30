@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EyePause · Thiết kế giao diện</title>
+  <style>
+    :root { color-scheme:light; --paper:#e9efe8; --surface:#f4f7f2; --white:#fff; --ink:#172a22; --muted:#475d53; --accent:#21624d; --line:#c6d3c9; --tint:#e0ebe2; --dark:#17201d; --mint:#99d9ba; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.55 "Segoe UI Variable","Segoe UI",sans-serif; }
+    main { max-width:1140px; margin:auto; padding:54px 28px; }
+    h1,h2,h3,p { margin:0; }
+    h1 { font-size:clamp(35px,5vw,62px); line-height:1.08; letter-spacing:-.05em; }
+    h2 { font-size:22px; letter-spacing:-.025em; line-height:1.25; }
+    h3 { font-size:20px; line-height:1.25; }
+    p { color:var(--muted); }
+    header { display:flex; align-items:flex-end; justify-content:space-between; gap:22px; margin-bottom:44px; }
+    header p { margin-top:12px; }
+    nav { display:flex; flex-wrap:wrap; gap:8px 15px; padding-bottom:2px; }
+    nav a { color:var(--accent); text-underline-offset:4px; font-weight:600; }
+    nav a:focus-visible { outline:2px solid var(--accent); outline-offset:4px; }
+    .concepts { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:24px; align-items:start; }
+    .caption { margin-bottom:11px; }
+    .caption p { font-size:14px; margin-top:4px; }
+    .window { min-width:0; background:var(--surface); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+    .titlebar { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:11px 16px; border-bottom:1px solid var(--line); font-size:13px; }
+    .brand,.icons { display:flex; align-items:center; gap:8px; font-weight:650; }
+    .icons { color:var(--muted); font-size:12px; font-weight:400; gap:12px; }
+    .glyph { width:22px; height:22px; flex:none; color:var(--accent); }
+    .layout { display:grid; grid-template-columns:minmax(152px,.95fr) minmax(0,1fr); align-items:center; gap:22px; padding:39px 23px 36px; min-height:270px; }
+    .ring { width:100%; max-width:196px; aspect-ratio:1; position:relative; display:grid; place-items:center; justify-self:center; }
+    .ring svg { position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+    .time { font-size:clamp(34px,4vw,53px); font-variant-numeric:tabular-nums; font-weight:650; letter-spacing:-.055em; line-height:1; }
+    .ring-caption { font-size:12px; text-align:center; color:var(--muted); margin-top:5px; }
+    .status { display:flex; align-items:center; gap:7px; margin-bottom:8px; color:var(--accent); font-weight:650; font-size:13px; }
+    .status::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; flex:none; }
+    .when { font-size:14px; margin-top:7px; }
+    .actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:17px; }
+    .action { display:inline-flex; align-items:center; justify-content:center; min-height:36px; padding:6px 12px; border:1px solid var(--accent); border-radius:7px; font-size:12.5px; line-height:1.2; font-weight:650; text-align:center; color:var(--accent); }
+    .action.primary { background:var(--accent); color:#fff; }
+    .action.quiet { border-color:transparent; color:var(--muted); padding-inline:4px; }
+    .footer { display:flex; flex-wrap:wrap; gap:8px 22px; align-items:center; padding:13px 16px; background:var(--tint); color:var(--muted); font-size:13px; }
+    .footer b { color:var(--ink); }
+    .night { --line:#3a5146; --ink:#edf6f0; --muted:#aec3b7; --accent:#99d9ba; --tint:#222d28; color:var(--ink); background:var(--dark); }
+    .night .action.primary { color:var(--dark); }
+    .narrow { min-height:270px; padding:26px 29px 25px; }
+    .narrow .time { font-size:66px; margin-top:14px; }
+    .meter { height:5px; background:#516a5e; margin:13px 0 10px; border-radius:2px; }
+    .meter::before { content:""; display:block; width:71%; height:100%; background:var(--mint); border-radius:2px; }
+    .narrow .actions { margin-top:14px; }
+    .narrow .action { flex:1 1 110px; }
+    .section { margin-top:49px; }
+    .section-title { margin-bottom:15px; }
+    .views { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start; gap:24px; }
+    .view { padding:21px; }
+    .view h3 { margin-bottom:7px; }
+    .view p { font-size:14px; }
+    .field-row { display:flex; flex-wrap:wrap; gap:12px; margin:15px 0; }
+    .field { flex:1 1 130px; font-size:12px; color:var(--muted); }
+    .value { display:block; margin-top:4px; padding:7px 10px; border:1px solid #a1b4a8; border-radius:6px; background:var(--white); color:var(--ink); font-size:14px; }
+    .checkbox { display:inline-block; width:13px; height:13px; margin-right:5px; border:1px solid var(--muted); border-radius:3px; vertical-align:-1px; }
+    .reminder { display:grid; grid-template-columns:minmax(75px,96px) minmax(0,1fr); gap:14px; align-items:center; }
+    .reminder .time { font-size:24px; }
+    .reminder .actions { grid-column:1/-1; margin-top:1px; }
+    .summary { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px 14px; margin:12px 0; }
+    .summary strong { font-size:25px; font-variant-numeric:tabular-nums; }
+    .summary span { color:var(--muted); font-size:13px; }
+    .chart { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; margin-top:13px; background:linear-gradient(var(--line),var(--line)) left 54px/100% 1px no-repeat; }
+    .day { display:grid; grid-template-rows:55px auto; justify-items:center; align-items:end; color:var(--muted); font-size:11px; }
+    .bar { display:block; width:min(60%,24px); height:calc(var(--count)*10px); background:#43745b; border-radius:3px 3px 0 0; }
+    .settings { margin-top:8px; }
+    .setting { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:9px 0; border-bottom:1px solid var(--line); font-size:13px; }
+    .setting span:last-child { color:var(--muted); text-align:right; }
+    .identity { display:flex; flex-wrap:wrap; gap:12px; margin-top:12px; }
+    .identity-item { display:flex; align-items:center; gap:12px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface); font-size:13px; }
+    .identity-item .app-icon { background:var(--accent); color:#fff; width:36px; height:36px; padding:5px; border-radius:8px; }
+    .identity-item .tray-icon { color:var(--ink); width:16px; height:16px; }
+    .identity-item .tray-dark { color:#edf6f0; background:var(--dark); width:26px; height:26px; padding:5px; border-radius:4px; }
+    @media(max-width:850px) { header { display:block; } nav { margin-top:13px; } .concepts { grid-template-columns:1fr; } .night { max-width:440px; } }
+    @media(max-width:600px) { main { padding:32px 15px; } .views { grid-template-columns:1fr; } }
+    @media(max-width:420px) { .layout { padding:25px 15px; gap:15px; grid-template-columns:minmax(0,1fr); } .ring { max-width:158px; } .layout-copy { justify-self:center; } }
+  </style>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0">
+    <symbol id="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round">
+      <path d="M8 4.1a9 9 0 1 0 8 0M9.3 9v6.5m5.4-6.5v6.5"/>
+    </symbol>
+    <symbol id="ring" viewBox="0 0 160 160" fill="none">
+      <circle cx="80" cy="80" r="72" stroke="#d4e2d7" stroke-width="8"/>
+      <circle cx="80" cy="80" r="72" pathLength="100" stroke="#21624d" stroke-width="8" stroke-dasharray="71 29" stroke-linecap="round" transform="rotate(-90 80 80)"/>
+    </symbol>
+  </svg>
+  <main>
+    <header>
+      <div>
+        <h1>EyePause</h1>
+        <p>Bản xem thiết kế · mẫu tĩnh, số liệu minh họa</p>
+      </div>
+      <nav aria-label="Phần thiết kế">
+        <a href="#concepts">Hai hướng</a><a href="#screens">Màn hình</a><a href="#identity">Nhận diện</a>
+      </nav>
+    </header>
+    <section class="concepts" id="concepts" aria-label="Hai hướng thiết kế trang chính">
+      <article>
+        <div class="caption"><h2>Khoảng thở</h2><p>Phương án đề xuất · bố cục ngang</p></div>
+        <div class="window">
+          <div class="titlebar">
+            <span class="brand"><svg class="glyph" aria-hidden="true"><use href="#logo"/></svg> EyePause</span>
+            <span class="icons"><span>Thống kê</span><span>Cài đặt</span></span>
+          </div>
+          <div class="layout">
+            <div class="ring">
+              <svg aria-hidden="true"><use href="#ring"/></svg>
+              <div><div class="time">14:12</div><div class="ring-caption">còn lại</div></div>
+            </div>
+            <div class="layout-copy">
+              <div class="status">Đang làm việc</div>
+              <h3>Lần nghỉ tiếp theo</h3>
+              <p class="when">Dự kiến lúc 10:26</p>
+              <div class="actions"><span class="action primary">Nghỉ ngay</span><span class="action">Tạm dừng</span></div>
+            </div>
+          </div>
+          <div class="footer"><b>Hôm nay</b><span>2 lượt nghỉ hoàn thành</span><span>54 phút làm việc</span></div>
+        </div>
+      </article>
+      <article>
+        <div class="caption"><h2>Tĩnh sắc</h2><p>Phương án cửa sổ gọn · bố cục dọc</p></div>
+        <div class="window night">
+          <div class="titlebar">
+            <span class="brand"><svg class="glyph" aria-hidden="true"><use href="#logo"/></svg> EyePause</span>
+            <span class="icons">Cài đặt</span>
+          </div>
+          <div class="narrow">
+            <div class="status">Đang làm việc</div>
+            <div class="time">14:12</div>
+            <div class="meter" aria-hidden="true"></div>
+            <p class="when">Nghỉ lúc 10:26</p>
+            <div class="actions"><span class="action">Tạm dừng</span><span class="action primary">Nghỉ ngay</span></div>
+          </div>
+          <div class="footer"><b>Hôm nay</b><span>2 lượt nghỉ hoàn thành</span></div>
+        </div>
+      </article>
+    </section>
+    <section class="section" id="screens">
+      <h2 class="section-title">Các màn hình của Khoảng thở</h2>
+      <div class="views">
+        <article class="window view">
+          <h3>Chào mừng đến EyePause</h3>
+          <p>Sau 20 phút làm việc, nhìn một điểm cách khoảng 6 mét trong 20 giây.</p>
+          <div class="field-row">
+            <div class="field">Thời gian làm việc<span class="value">20 phút</span></div>
+            <div class="field">Thời gian nghỉ mắt<span class="value">20 giây</span></div>
+          </div>
+          <p><span class="checkbox" aria-hidden="true"></span> Khởi động cùng Windows</p>
+          <div class="actions"><span class="action primary">Bắt đầu</span></div>
+        </article>
+        <article class="window view reminder">
+          <div class="ring">
+            <svg aria-hidden="true"><circle cx="50%" cy="50%" r="44%" fill="none" stroke="#21624d" stroke-width="5"/></svg>
+            <div class="time">00:20</div>
+          </div>
+          <div><h3>Đến giờ nghỉ mắt</h3><p>Nhìn một điểm cách khoảng 6 mét.</p></div>
+          <div class="actions"><span class="action primary">Bắt đầu nghỉ</span><span class="action">Để sau 5 phút</span><span class="action quiet">Bỏ qua</span></div>
+        </article>
+        <article class="window view">
+          <h3>Thống kê</h3>
+          <p>Tuần này</p>
+          <div class="summary"><strong>71%</strong><span>10/14 lượt nhắc đã hoàn thành</span></div>
+          <p>4 giờ 12 phút làm việc · 3 trì hoãn · 1 bỏ qua</p>
+          <div class="chart" role="img" aria-label="Lượt hoàn thành từ thứ Hai đến Chủ nhật lần lượt là 3, 2, 4, 1, 0, 0, 0.">
+            <div class="day"><span class="bar" style="--count:3"></span><span>T2</span></div>
+            <div class="day"><span class="bar" style="--count:2"></span><span>T3</span></div>
+            <div class="day"><span class="bar" style="--count:4"></span><span>T4</span></div>
+            <div class="day"><span class="bar" style="--count:1"></span><span>T5</span></div>
+            <div class="day"><span class="bar" style="--count:0"></span><span>T6</span></div>
+            <div class="day"><span class="bar" style="--count:0"></span><span>T7</span></div>
+            <div class="day"><span class="bar" style="--count:0"></span><span>CN</span></div>
+          </div>
+        </article>
+        <article class="window view">
+          <h3>Cài đặt</h3>
+          <div class="settings">
+            <div class="setting"><b>Chu kỳ làm việc / nghỉ</b><span>20 phút / 20 giây</span></div>
+            <div class="setting"><b>Ngưỡng không hoạt động</b><span>5 phút</span></div>
+            <div class="setting"><b>Chế độ nhắc</b><span>Tiêu chuẩn</span></div>
+            <div class="setting"><b>Hoãn khi toàn màn hình</b><span>Bật</span></div>
+            <div class="setting"><b>Âm thanh nhắc</b><span>Tắt</span></div>
+            <div class="setting"><b>Khởi động cùng Windows</b><span>Tắt</span></div>
+            <div class="setting"><b>Ngôn ngữ / chủ đề</b><span>Tiếng Việt / Hệ thống</span></div>
+          </div>
+          <div class="actions"><span class="action primary">Lưu thay đổi</span><span class="action quiet">Xóa thống kê</span></div>
+        </article>
+      </div>
+    </section>
+    <section class="section" id="identity">
+      <h2>Nhận diện</h2>
+      <div class="identity">
+        <div class="identity-item brand"><svg class="glyph" aria-hidden="true"><use href="#logo"/></svg>EyePause</div>
+        <div class="identity-item"><svg class="glyph app-icon" aria-hidden="true"><use href="#logo"/></svg>App icon</div>
+        <div class="identity-item"><svg class="glyph tray-icon" aria-hidden="true"><use href="#logo"/></svg><svg class="glyph tray-dark" aria-hidden="true"><use href="#logo"/></svg>Tray sáng/tối</div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

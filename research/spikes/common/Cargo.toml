@@ -1,0 +1,9 @@
+[package]
+name = "probe-common"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+windows-sys.workspace = true

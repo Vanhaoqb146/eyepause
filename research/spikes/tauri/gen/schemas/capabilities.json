@@ -1,0 +1,1 @@
+{"dashboard":{"identifier":"dashboard","description":"","local":true,"windows":["dashboard"],"permissions":["core:event:allow-listen","core:event:allow-unlisten"]}}

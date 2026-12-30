@@ -1,0 +1,53 @@
+import { Button } from "std-widgets.slint";
+
+export component Dashboard inherits Window {
+    title: "EyePause · Slint";
+    preferred-width: 640px;
+    preferred-height: 400px;
+    min-width: 640px;
+    max-width: 640px;
+    min-height: 400px;
+    max-height: 400px;
+    background: #f4f7f2;
+    default-font-family: "Segoe UI";
+    in property <string> time: "20:00";
+    in property <string> status: "Đang làm việc";
+    in property <string> pause-caption: "Tạm dừng";
+    in property <string> progress-path;
+    in property <string> completed: "Hôm nay  ·  0 lượt nghỉ hoàn thành";
+    callback break-clicked();
+    callback pause-clicked();
+
+    Text { x: 24px; y: 20px; text: "EyePause"; font-size: 21px; font-weight: 650; color: #172a22; }
+
+    Rectangle {
+        x: 50px; y: 86px; width: 189px; height: 189px;
+        border-radius: 94.5px; border-width: 8px; border-color: #d1e2d6;
+        Path {
+            width: 189px; height: 189px;
+            viewbox-width: 189; viewbox-height: 189;
+            commands: root.progress-path;
+            stroke: #21624d; stroke-width: 8px;
+            fill: transparent;
+        }
+        Text {
+            width: parent.width; height: parent.height;
+            text: root.time; font-size: 48px; font-weight: 650;
+            horizontal-alignment: center; vertical-alignment: center; color: #172a22;
+        }
+    }
+    Text { x: 290px; y: 117px; text: root.status; font-size: 15px; color: #21624d; }
+    Text { x: 290px; y: 151px; text: "Lần nghỉ tiếp theo"; font-size: 25px; font-weight: 650; color: #172a22; }
+    Button {
+        x: 289px; y: 203px; width: 116px; height: 38px;
+        text: "Nghỉ ngay"; clicked => { root.break-clicked(); }
+    }
+    Button {
+        x: 416px; y: 203px; width: 116px; height: 38px;
+        text: root.pause-caption; clicked => { root.pause-clicked(); }
+    }
+    Rectangle {
+        x: 0px; y: 347px; width: 640px; height: 53px; background: #e0ebe2;
+        Text { x: 24px; y: 15px; text: root.completed; font-size: 14px; color: #172a22; }
+    }
+}

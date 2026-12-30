@@ -1,0 +1,10 @@
+[package]
+name = "eyepause-win32-probe"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+publish.workspace = true
+
+[dependencies]
+probe-common.workspace = true
+windows-sys.workspace = true

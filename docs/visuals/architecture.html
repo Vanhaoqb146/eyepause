@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kiến trúc EyePause</title>
+  <style>
+    :root { --paper:#f4f7f2; --surface:#fff; --ink:#172a22; --muted:#475d53; --accent:#21624d; --tint:#e3efe7; --rule:#b6c7bc; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:"Be Vietnam Pro",Inter,"Segoe UI",sans-serif; }
+    main { max-width:884px; margin:auto; padding:40px 24px 32px; }
+    h1 { margin:0 0 10px; font:650 42px/1.1 Lora,Newsreader,"Segoe UI",sans-serif; letter-spacing:-.035em; }
+    p { margin:0 0 24px; color:var(--muted); line-height:1.55; }
+    .scroll { overflow-x:auto; }
+    svg { display:block; width:100%; min-width:800px; height:auto; }
+    .node rect { fill:var(--surface); stroke:var(--rule); }
+    .node.core rect { fill:var(--tint); stroke:var(--accent); stroke-width:1.5px; }
+    .node text { fill:var(--ink); font-size:15px; font-weight:600; }
+    .node .sub { fill:var(--muted); font-size:11px; font-weight:400; }
+    .edges path { fill:none; stroke:var(--muted); stroke-width:1.4px; }
+    .edge-label rect { fill:var(--paper); }
+    .edge-label text { fill:var(--muted); font:600 10px "Cascadia Mono",Consolas,monospace; }
+    .legend { fill:var(--muted); font-size:12px; }
+    @media print {
+      main { max-width:none; padding:0; }
+      .scroll { overflow:visible; }
+      svg { min-width:0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Kiến trúc EyePause</h1>
+    <p>Core và tray chạy thường trực. Dashboard và cửa sổ nhắc được tạo khi cần.</p>
+    <div class="scroll">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 372" role="img"
+           aria-labelledby="architecture-title architecture-desc">
+        <title id="architecture-title">Kiến trúc EyePause</title>
+        <desc id="architecture-desc">Windows và giao diện gửi sự kiện về Core Rust, Core điều phối lời nhắc và lưu dữ liệu cục bộ.</desc>
+        <defs>
+          <marker id="architecture-arrow" markerWidth="6" markerHeight="6" refX="5.5" refY="3" orient="auto">
+            <path d="M0 0 L6 3 L0 6 Z" fill="#475d53"/>
+          </marker>
+        </defs>
+        <rect x="20" y="32" width="760" height="272" rx="8" fill="#edf2ec" stroke="#8a9f94" stroke-dasharray="5 4"/>
+        <rect x="36" y="25" width="176" height="16" fill="#f4f7f2"/>
+        <text x="44" y="37" class="legend">PHIÊN WINDOWS CỤC BỘ</text>
+
+        <g class="edges" marker-end="url(#architecture-arrow)">
+          <path d="M228 104 H264 Q272 104 272 112 V156 Q272 164 280 164 H304"/>
+          <path d="M228 240 H264 Q272 240 272 232 V212 Q272 204 280 204 H304"/>
+          <path d="M496 164 H520 Q528 164 528 156 V112 Q528 104 536 104 H572"/>
+          <path d="M496 204 H520 Q528 204 528 212 V232 Q528 240 536 240 H572"/>
+        </g>
+        <g class="edge-label">
+          <rect x="282" y="118" width="92" height="14" rx="2"/>
+          <text x="328" y="128" text-anchor="middle">SỰ KIỆN</text>
+          <rect x="282" y="226" width="74" height="14" rx="2"/>
+          <text x="319" y="236" text-anchor="middle">LỆNH</text>
+          <rect x="452" y="118" width="66" height="14" rx="2"/>
+          <text x="485" y="128" text-anchor="middle">HIỂN THỊ</text>
+          <rect x="446" y="226" width="72" height="14" rx="2"/>
+          <text x="482" y="236" text-anchor="middle">GHI LÔ</text>
+        </g>
+
+        <g class="node" text-anchor="middle">
+          <rect x="44" y="72" width="184" height="64" rx="6"/>
+          <text x="136" y="100">Adapter Windows</text>
+          <text class="sub" x="136" y="119">Tray, phiên, nguồn, idle</text>
+        </g>
+        <g class="node" text-anchor="middle">
+          <rect x="44" y="208" width="184" height="64" rx="6"/>
+          <text x="136" y="236">Giao diện desktop</text>
+          <text class="sub" x="136" y="255">Đọc snapshot từ Core</text>
+        </g>
+        <g class="node core" text-anchor="middle">
+          <rect x="304" y="144" width="192" height="80" rx="6"/>
+          <text x="400" y="181">Core Rust</text>
+          <text class="sub" x="400" y="200">Timer và điều phối phiên</text>
+        </g>
+        <g class="node" text-anchor="middle">
+          <rect x="572" y="72" width="184" height="64" rx="6"/>
+          <text x="664" y="100">Cửa sổ nhắc</text>
+          <text class="sub" x="664" y="119">Tối đa một lời nhắc</text>
+        </g>
+        <g class="node" text-anchor="middle">
+          <rect x="572" y="208" width="184" height="64" rx="6"/>
+          <text x="664" y="236">Kho cục bộ</text>
+          <text class="sub" x="664" y="255">Cấu hình và tổng hợp ngày</text>
+        </g>
+        <line x1="24" y1="332" x2="776" y2="332" stroke="#b6c7bc"/>
+        <line x1="28" y1="351" x2="52" y2="351" stroke="#475d53" marker-end="url(#architecture-arrow)"/>
+        <text x="64" y="355" class="legend">Hướng chuyển sự kiện hoặc hiệu ứng</text>
+      </svg>
+    </div>
+  </main>
+</body>
+</html>

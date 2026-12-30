@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+body {
+  background: #f4f7f2;
+  color: #172a22;
+  font-family: "Segoe UI Variable", "Segoe UI", sans-serif;
+}
+
+button {
+  min-width: 116px;
+  min-height: 38px;
+  padding: 4px 12px;
+  border: 1px solid #21624d;
+  border-radius: 7px;
+  color: #21624d;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+button.primary {
+  color: #fff;
+  background: #21624d;
+}
+
+button:focus-visible {
+  outline: 2px solid #21624d;
+  outline-offset: 3px;
+}

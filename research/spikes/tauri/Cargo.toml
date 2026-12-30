@@ -1,0 +1,17 @@
+[package]
+name = "eyepause-tauri-probe"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[features]
+default = ["tauri/custom-protocol"]
+
+[dependencies]
+probe-common.workspace = true
+tauri = "=2.13.1"
+
+[build-dependencies]
+tauri-build = "=2.8.1"

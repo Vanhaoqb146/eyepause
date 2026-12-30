@@ -1,0 +1,46 @@
+{
+  "started_utc": "2026-12-29T04:09:17.112492+00:00",
+  "machine": {
+    "os": "10.0.22631",
+    "cpu": "13th Gen Intel(R) Core(TM) i7-1360P",
+    "logical_cpus": 16,
+    "total_ram_bytes": 16768225280,
+    "webview2_versions": [
+      "159.0.4402.78"
+    ],
+    "on_ac": true,
+    "display": [
+      2880,
+      1800,
+      90
+    ]
+  },
+  "dependencies": {
+    "pywin32": "312",
+    "psutil": "7.2.2"
+  },
+  "binaries": {
+    "win32": {
+      "bytes": 220672,
+      "sha256": "a4ef01b03c3307c4037dbce5aa74fd856c02c2debb122b1cab6a0db10d95906b"
+    },
+    "slint": {
+      "bytes": 10846720,
+      "sha256": "f7ea9197501d642fda43a3ed2ecc5429731590fe825135e49c046c4200456fe9"
+    },
+    "tauri": {
+      "bytes": 8532992,
+      "sha256": "7df2773092f1655a5c65d5fc045e225b80f0aaeef0f7397cad0ad488bd99a9cc"
+    }
+  },
+  "interval_s": 1.0,
+  "before_s": 15.0,
+  "open_s": 25.0,
+  "after_s": 76.0,
+  "trials": 3,
+  "variants": [
+    "win32",
+    "slint",
+    "tauri"
+  ]
+}

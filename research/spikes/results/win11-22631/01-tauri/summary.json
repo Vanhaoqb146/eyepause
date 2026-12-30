@@ -1,0 +1,186 @@
+{
+  "variant": "tauri",
+  "trial": 1,
+  "exe_bytes": 8532992,
+  "root_pid": 15372,
+  "tray_ready_s": 0.0352322999988246,
+  "from_tray_open_s": 0.6983856999995623,
+  "wts_register_ok": true,
+  "real_close_s": 0.027283499999612104,
+  "checked_until_s": 76.02438419999999,
+  "profile_crosscheck": {
+    "before": {
+      "job_pids": [
+        15372
+      ],
+      "profile_pids": [],
+      "browser_pids": [],
+      "outside_job": []
+    },
+    "open": {
+      "job_pids": [
+        1476,
+        4324,
+        7248,
+        10604,
+        11952,
+        15372,
+        18460
+      ],
+      "profile_pids": [
+        1476,
+        4324,
+        7248,
+        10604,
+        11952,
+        18460
+      ],
+      "browser_pids": [
+        10604
+      ],
+      "outside_job": []
+    },
+    "after": {
+      "job_pids": [
+        15372
+      ],
+      "profile_pids": [],
+      "browser_pids": [],
+      "outside_job": []
+    }
+  },
+  "functional": {
+    "duplicate_exit": 0,
+    "reminder_unchanged_foreground": true,
+    "rest_elapsed_s": 20.404509200001485,
+    "completed": 1
+  },
+  "statistics": {
+    "before": {
+      "samples": 16,
+      "transient_misses": 0,
+      "seconds": 15.00048869999955,
+      "cpu_percent_host": 0.0,
+      "private_ws_p50_bytes": 1634304.0,
+      "private_ws_p95_bytes": 1634304,
+      "private_ws_peak_bytes": 1634304,
+      "ws_peak_bytes": 11141120,
+      "private_commit_peak_bytes": 2215936,
+      "process_range": [
+        1,
+        1
+      ]
+    },
+    "open": {
+      "samples": 26,
+      "transient_misses": 0,
+      "seconds": 25.000126300001284,
+      "cpu_percent_host": 0.019531151328622487,
+      "private_ws_p50_bytes": 112056320.0,
+      "private_ws_p95_bytes": 112787456,
+      "private_ws_peak_bytes": 112824320,
+      "ws_peak_bytes": 357572608,
+      "private_commit_peak_bytes": 180015104,
+      "process_range": [
+        7,
+        7
+      ]
+    },
+    "after": {
+      "samples": 77,
+      "transient_misses": 0,
+      "seconds": 76.00018239999918,
+      "cpu_percent_host": 0.0038548427220617193,
+      "private_ws_p50_bytes": 3145728,
+      "private_ws_p95_bytes": 3162112,
+      "private_ws_peak_bytes": 96788480,
+      "ws_peak_bytes": 299175936,
+      "private_commit_peak_bytes": 153436160,
+      "process_range": [
+        1,
+        6
+      ]
+    },
+    "after_steady": {
+      "samples": 17,
+      "transient_misses": 0,
+      "seconds": 15.996759599998768,
+      "cpu_percent_host": 0.0,
+      "private_ws_p50_bytes": 3145728,
+      "private_ws_p95_bytes": 3145728,
+      "private_ws_peak_bytes": 3145728,
+      "ws_peak_bytes": 21086208,
+      "private_commit_peak_bytes": 4542464,
+      "process_range": [
+        1,
+        1
+      ]
+    }
+  },
+  "after_checkpoints": {
+    "5": {
+      "sample": 47,
+      "phase": "after",
+      "seconds_in_phase": 5.000349199999619,
+      "seconds_after_close": 5.0245388000003,
+      "at_s": 11650.5862984,
+      "cpu_ticks_100ns": 2968750,
+      "total_processes": 7,
+      "processes": 1,
+      "missed_exits": 0,
+      "owned_hwnds": 3,
+      "private_ws_bytes": 3162112,
+      "ws_bytes": 21102592,
+      "private_commit_bytes": 4575232,
+      "handles": 262
+    },
+    "15": {
+      "sample": 57,
+      "phase": "after",
+      "seconds_in_phase": 15.000454400000308,
+      "seconds_after_close": 15.02464400000099,
+      "at_s": 11660.5864036,
+      "cpu_ticks_100ns": 2968750,
+      "total_processes": 7,
+      "processes": 1,
+      "missed_exits": 0,
+      "owned_hwnds": 3,
+      "private_ws_bytes": 3162112,
+      "ws_bytes": 21102592,
+      "private_commit_bytes": 4575232,
+      "handles": 262
+    },
+    "30": {
+      "sample": 72,
+      "phase": "after",
+      "seconds_in_phase": 30.00047810000069,
+      "seconds_after_close": 30.024667700001373,
+      "at_s": 11675.5864273,
+      "cpu_ticks_100ns": 2968750,
+      "total_processes": 7,
+      "processes": 1,
+      "missed_exits": 0,
+      "owned_hwnds": 3,
+      "private_ws_bytes": 3145728,
+      "ws_bytes": 21086208,
+      "private_commit_bytes": 4542464,
+      "handles": 262
+    },
+    "60": {
+      "sample": 102,
+      "phase": "after",
+      "seconds_in_phase": 60.003435000000536,
+      "seconds_after_close": 60.02762460000122,
+      "at_s": 11705.5893842,
+      "cpu_ticks_100ns": 2968750,
+      "total_processes": 7,
+      "processes": 1,
+      "missed_exits": 0,
+      "owned_hwnds": 3,
+      "private_ws_bytes": 3145728,
+      "ws_bytes": 21086208,
+      "private_commit_bytes": 4542464,
+      "handles": 262
+    }
+  }
+}
