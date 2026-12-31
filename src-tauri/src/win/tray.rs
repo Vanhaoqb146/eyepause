@@ -37,6 +37,7 @@ pub enum TrayMenuAction {
     ModeOverlay = 8,
     ModeOsLock = 9,
     Quit = 10,
+    OpenReminders = 11,
 }
 
 impl TrayMenuAction {
@@ -52,6 +53,7 @@ impl TrayMenuAction {
             8 => Self::ModeOverlay,
             9 => Self::ModeOsLock,
             10 => Self::Quit,
+            11 => Self::OpenReminders,
             _ => return None,
         })
     }
@@ -173,6 +175,12 @@ pub fn show_menu(hwnd: HWND, snap: &EngineSnapshot) -> Option<TrayMenuAction> {
                 MF_STRING,
                 TrayMenuAction::OpenDashboard as usize,
                 wide(if vi { "Mở EyePause" } else { "Open EyePause" }).as_ptr(),
+            );
+            AppendMenuW(
+                menu,
+                MF_STRING,
+                TrayMenuAction::OpenReminders as usize,
+                wide(if vi { "Nhắc việc" } else { "Reminders" }).as_ptr(),
             );
             AppendMenuW(
                 menu,

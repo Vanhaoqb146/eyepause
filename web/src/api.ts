@@ -86,6 +86,21 @@ function createPreviewSnapshot(): EngineSnapshot {
     streak_current: 5,
     streak_best: 12,
     storage_error: null,
+    reminders: [
+      {
+        id: 1,
+        title: "Uống một cốc nước",
+        schedule: { type: "interval", every_minutes: 45 },
+        enabled: true,
+        completed: false,
+        completed_today_date: null,
+        next_due_epoch_ms: now + 22 * 60_000,
+        snoozed_until_epoch_ms: null,
+        sound_enabled: true,
+        created_at_epoch_ms: now - 23 * 60_000,
+      },
+    ],
+    active_task: null,
   };
 }
 
@@ -172,6 +187,74 @@ export async function dispatchAction(action: FrontendAction): Promise<EngineSnap
         s.remaining_ms = s.settings.work_minutes * 60_000;
         s.total_ms = s.remaining_ms;
         s.fraction = 1;
+        break;
+      case "add_task_reminder": {
+        const nextId = s.reminders.reduce((m, r) => Math.max(m, r.id), 0) + 1;
+        const delay = action.input.schedule.type === "countdown"
+          ? action.input.schedule.delay_minutes * 60_000
+          : action.input.schedule.type === "interval"
+            ? action.input.schedule.every_minutes * 60_000
+            : 30 * 60_000;
+        s.reminders.push({
+          id: nextId,
+          title: action.input.title,
+          schedule: action.input.schedule,
+          enabled: true,
+          completed: false,
+          completed_today_date: null,
+          next_due_epoch_ms: Date.now() + delay,
+          snoozed_until_epoch_ms: null,
+          sound_enabled: action.input.sound_enabled,
+          created_at_epoch_ms: Date.now(),
+        });
+        break;
+      }
+      case "update_task_reminder": {
+        const item = s.reminders.find((r) => r.id === action.id);
+        if (item) {
+          item.title = action.input.title;
+          item.schedule = action.input.schedule;
+          item.sound_enabled = action.input.sound_enabled;
+        }
+        break;
+      }
+      case "toggle_task_reminder": {
+        const item = s.reminders.find((r) => r.id === action.id);
+        if (item) {
+          if (item.enabled && !item.completed) {
+            item.enabled = false;
+          } else {
+            item.enabled = true;
+            item.completed = false;
+          }
+        }
+        break;
+      }
+      case "delete_task_reminder":
+        s.reminders = s.reminders.filter((r) => r.id !== action.id);
+        if (s.active_task?.id === action.id) s.active_task = null;
+        break;
+      case "clear_completed_task_reminders":
+        s.reminders = s.reminders.filter((r) => !r.completed && r.enabled);
+        break;
+      case "complete_task_reminder": {
+        const item = s.reminders.find((r) => r.id === action.id);
+        if (item) {
+          if (item.schedule.type === "countdown" || item.schedule.type === "once_at") {
+            item.completed = true;
+            item.enabled = false;
+          } else {
+            item.next_due_epoch_ms = Date.now() + 24 * 3600_000;
+          }
+        }
+        if (s.active_task?.id === action.id) s.active_task = null;
+        break;
+      }
+      case "snooze_task_reminder":
+        if (s.active_task?.id === action.id) s.active_task = null;
+        break;
+      case "dismiss_task_reminder":
+        if (s.active_task?.id === action.id) s.active_task = null;
         break;
       default:
         break;

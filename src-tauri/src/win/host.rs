@@ -3,6 +3,7 @@ use super::{
     audio::AudioPlayer,
     autostart,
     overlay::{OverlayEvent, OverlayManager},
+    task_popup::{TaskPopupEvent, TaskPopupWindow},
     tray::{self, TRAY_MESSAGE, TrayIcon, TrayMenuAction},
     wide,
 };
@@ -53,7 +54,7 @@ const NIN_KEYSELECT: u32 = NIN_SELECT | 1;
 
 #[derive(Clone, Debug)]
 pub enum HostCallbackEvent {
-    OpenDashboard(bool /* settings_tab */),
+    OpenDashboard(&'static str /* tab: "timer" | "reminders" | "settings" */),
     SnapshotChanged(Box<EngineSnapshot>),
     Quit,
 }
@@ -63,7 +64,9 @@ pub struct HostCore {
     pub engine: RefCell<Engine>,
     settings_read_only: bool,
     stats_read_only: bool,
+    reminders_read_only: bool,
     overlay: RefCell<OverlayManager>,
+    task_popup: RefCell<TaskPopupWindow>,
     audio: RefCell<AudioPlayer>,
     tray: RefCell<TrayIcon>,
     locked: RefCell<bool>,
@@ -98,7 +101,10 @@ impl HostCore {
         {
             return self.current_snapshot();
         }
-        let own = self.overlay.borrow().hwnds().to_vec();
+        let mut own = self.overlay.borrow().hwnds().to_vec();
+        if let Some(th) = self.task_popup.borrow().hwnd() {
+            own.push(th);
+        }
         let signals = activity::sample_signals(
             *self.locked.borrow(),
             self.disconnected.get(),
@@ -109,6 +115,14 @@ impl HostCore {
         let effects = self.engine.borrow_mut().handle(cmd, now_awake, signals);
         self.apply_effects(effects);
         let snap = self.current_snapshot();
+        if let Some(active) = &snap.active_task
+            && self.task_popup.borrow().hwnd().is_some()
+        {
+            let margin = self.overlay.borrow().stacked_bottom_margin();
+            self.task_popup
+                .borrow_mut()
+                .show_or_update(active, snap.settings.language, self.is_ui_dark(), margin);
+        }
         if let Ok(mut tray) = self.tray.try_borrow_mut() {
             tray.update(&snap, activity::system_uses_light_theme());
         }
@@ -165,10 +179,14 @@ impl HostCore {
                 EngineEffect::ShowPreBreak => {
                     *self.preview_ticks_left.borrow_mut() = 0;
                     self.overlay.borrow_mut().show_pre_break(&snap, dark, false);
+                    let margin = self.overlay.borrow().stacked_bottom_margin();
+                    self.task_popup.borrow_mut().reposition(margin);
                 }
                 EngineEffect::ShowGentleReminder => {
                     *self.preview_ticks_left.borrow_mut() = 0;
                     self.overlay.borrow_mut().show_gentle(&snap, dark, false);
+                    let margin = self.overlay.borrow().stacked_bottom_margin();
+                    self.task_popup.borrow_mut().reposition(margin);
                 }
                 EngineEffect::ShowOverlayLock => {
                     *self.preview_ticks_left.borrow_mut() = 0;
@@ -179,7 +197,23 @@ impl HostCore {
                 EngineEffect::HideVisuals => {
                     if !self.overlay.borrow().is_preview() {
                         self.overlay.borrow_mut().hide_all();
+                        let margin = self.overlay.borrow().stacked_bottom_margin();
+                        self.task_popup.borrow_mut().reposition(margin);
                     }
+                }
+                EngineEffect::ShowTaskReminder => {
+                    if let Some(active) = &snap.active_task {
+                        let margin = self.overlay.borrow().stacked_bottom_margin();
+                        self.task_popup.borrow_mut().show_or_update(
+                            active,
+                            snap.settings.language,
+                            dark,
+                            margin,
+                        );
+                    }
+                }
+                EngineEffect::HideTaskReminder => {
+                    self.task_popup.borrow_mut().hide();
                 }
                 EngineEffect::TriggerOsLock => {
                     self.overlay.borrow_mut().hide_all();
@@ -235,6 +269,17 @@ impl HostCore {
                             .engine
                             .borrow_mut()
                             .set_storage_error(Some(format!("Lưu thống kê lỗi: {err}"))),
+                    }
+                }
+                EngineEffect::SaveReminders => {
+                    if self.reminders_read_only {
+                        continue;
+                    }
+                    let reminders = self.engine.borrow().reminders().clone();
+                    if let Err(err) = self.storage.save_reminders(&reminders) {
+                        self.engine
+                            .borrow_mut()
+                            .set_storage_error(Some(format!("Lưu nhắc việc lỗi: {err}")));
                     }
                 }
                 EngineEffect::WipeStatsStorage => {
@@ -295,6 +340,26 @@ impl HostCore {
         if !self.stats_read_only {
             let stats = self.engine.borrow().stats().clone();
             let _ = self.storage.save_stats(&stats);
+        }
+        if !self.reminders_read_only {
+            let reminders = self.engine.borrow().reminders().clone();
+            let _ = self.storage.save_reminders(&reminders);
+        }
+    }
+
+    fn handle_task_popup_events(&self, events: Vec<TaskPopupEvent>) {
+        for ev in events {
+            match ev {
+                TaskPopupEvent::Complete(id) => {
+                    self.run_command(Command::CompleteTaskReminder(id));
+                }
+                TaskPopupEvent::Snooze(id, mins) => {
+                    self.run_command(Command::SnoozeTaskReminder(id, mins));
+                }
+                TaskPopupEvent::Dismiss(id) => {
+                    self.run_command(Command::DismissTaskReminder(id));
+                }
+            }
         }
     }
 
@@ -408,9 +473,14 @@ impl HostHandle {
             let storage = Storage::new(Storage::default_dir());
             let loaded_settings = storage.load_settings();
             let loaded_stats = storage.load_stats();
+            let loaded_reminders = storage.load_reminders();
             let settings_read_only = loaded_settings.read_only;
             let stats_read_only = loaded_stats.read_only;
-            let warning = loaded_settings.warning.or(loaded_stats.warning);
+            let reminders_read_only = loaded_reminders.read_only;
+            let warning = loaded_settings
+                .warning
+                .or(loaded_stats.warning)
+                .or(loaded_reminders.warning);
 
             let signals = activity::sample_signals(false, false, false, &[]);
             let engine = Engine::new(
@@ -419,11 +489,13 @@ impl HostHandle {
                 activity::awake_ms(),
                 signals,
                 warning,
-            );
+            )
+            .with_reminders(loaded_reminders.value, reminders_read_only);
             let hotkeys_on = engine.settings().global_hotkeys_enabled;
 
             let tray = TrayIcon::create(hwnd, activity::system_uses_light_theme());
             let overlay = OverlayManager::new(instance);
+            let task_popup = TaskPopupWindow::new(instance);
             let wts_registered = WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION) != 0;
 
             let core = Rc::new(HostCore {
@@ -431,7 +503,9 @@ impl HostHandle {
                 engine: RefCell::new(engine),
                 settings_read_only,
                 stats_read_only,
+                reminders_read_only,
                 overlay: RefCell::new(overlay),
+                task_popup: RefCell::new(task_popup),
                 audio: RefCell::new(AudioPlayer::default()),
                 tray: RefCell::new(tray),
                 locked: RefCell::new(false),
@@ -478,6 +552,7 @@ impl Drop for HostHandle {
         core.flush_before_exit();
         core.sync_hotkeys(false);
         core.overlay.borrow_mut().hide_all();
+        core.task_popup.borrow_mut().hide();
         unsafe {
             SetWindowLongPtrW(core.hwnd, GWLP_USERDATA, 0);
             KillTimer(core.hwnd, TIMER_STEADY_ID);
@@ -511,13 +586,17 @@ unsafe extern "system" fn host_wnd_proc(
 
     match msg {
         HOST_MSG_OPEN => {
-            (core.callback)(HostCallbackEvent::OpenDashboard(wparam != 0));
+            (core.callback)(HostCallbackEvent::OpenDashboard(if wparam != 0 {
+                "settings"
+            } else {
+                "timer"
+            }));
             0
         }
         TRAY_MESSAGE => {
             match (lparam as u32) & 0xffff {
                 WM_LBUTTONDBLCLK | NIN_KEYSELECT => {
-                    (core.callback)(HostCallbackEvent::OpenDashboard(false));
+                    (core.callback)(HostCallbackEvent::OpenDashboard("timer"));
                 }
                 WM_CONTEXTMENU => {
                     if core.menu_open.replace(true) {
@@ -529,10 +608,13 @@ unsafe extern "system" fn host_wnd_proc(
                     if let Some(action) = action {
                         match action {
                             TrayMenuAction::OpenDashboard => {
-                                (core.callback)(HostCallbackEvent::OpenDashboard(false));
+                                (core.callback)(HostCallbackEvent::OpenDashboard("timer"));
+                            }
+                            TrayMenuAction::OpenReminders => {
+                                (core.callback)(HostCallbackEvent::OpenDashboard("reminders"));
                             }
                             TrayMenuAction::OpenSettings => {
-                                (core.callback)(HostCallbackEvent::OpenDashboard(true));
+                                (core.callback)(HostCallbackEvent::OpenDashboard("settings"));
                             }
                             TrayMenuAction::BreakNow => {
                                 core.run_command(Command::BreakNow);
@@ -587,6 +669,8 @@ unsafe extern "system" fn host_wnd_proc(
             if wparam == TIMER_STEADY_ID {
                 let events = core.overlay.borrow().drain_events();
                 core.handle_overlay_events(events);
+                let task_events = core.task_popup.borrow().drain_events();
+                core.handle_task_popup_events(task_events);
                 core.run_command(Command::Tick);
             } else if wparam == TIMER_ANIM_ID {
                 let mut is_preview_done = false;

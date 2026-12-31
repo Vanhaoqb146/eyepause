@@ -726,7 +726,7 @@ dependencies = [
 
 [[package]]
 name = "eyepause"
-version = "1.0.2"
+version = "1.1.0"
 dependencies = [
  "chrono",
  "eyepause-core",
@@ -739,7 +739,7 @@ dependencies = [
 
 [[package]]
 name = "eyepause-core"
-version = "1.0.2"
+version = "1.1.0"
 dependencies = [
  "chrono",
  "dirs",

@@ -1,3 +1,4 @@
+use crate::reminders::{ActiveTaskPopup, RemindersStore, TaskReminder, TaskReminderInput};
 use crate::settings::{BreakMode, Settings, SoundPreset};
 use crate::stats::{DaySummary, StatsStore, WeeklySummary};
 use serde::{Deserialize, Serialize};
@@ -81,6 +82,14 @@ pub enum Command {
     UpdateSettings(Settings),
     CompleteOnboarding(Settings),
     ClearStats,
+    AddTaskReminder(TaskReminderInput),
+    UpdateTaskReminder(u64, TaskReminderInput),
+    ToggleTaskReminder(u64),
+    DeleteTaskReminder(u64),
+    ClearCompletedTaskReminders,
+    CompleteTaskReminder(u64),
+    SnoozeTaskReminder(u64, u32),
+    DismissTaskReminder(u64),
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -89,6 +98,8 @@ pub enum EngineEffect {
     ShowGentleReminder,
     ShowOverlayLock,
     HideVisuals,
+    ShowTaskReminder,
+    HideTaskReminder,
     TriggerOsLock,
     OsLockNotConfirmed,
     PlaySound(SoundPreset, u8),
@@ -96,6 +107,7 @@ pub enum EngineEffect {
     SyncHotkeys(bool),
     SaveSettings,
     SaveStats(bool),
+    SaveReminders,
     WipeStatsStorage,
 }
 
@@ -121,6 +133,8 @@ pub struct EngineSnapshot {
     pub streak_current: u32,
     pub streak_best: u32,
     pub storage_error: Option<String>,
+    pub reminders: Vec<TaskReminder>,
+    pub active_task: Option<ActiveTaskPopup>,
 }
 
 struct Opportunity {
@@ -174,6 +188,11 @@ pub struct Engine {
     stats_dirty: bool,
     ms_since_last_flush: u64,
     storage_error: Option<String>,
+    reminders: RemindersStore,
+    reminders_read_only: bool,
+    active_task: Option<ActiveTaskPopup>,
+    task_popup_shown: bool,
+    task_sound_played_for: Option<(u64, i64)>,
 }
 
 impl Engine {
@@ -213,7 +232,27 @@ impl Engine {
             stats_dirty: false,
             ms_since_last_flush: 0,
             storage_error,
+            reminders: RemindersStore::default(),
+            reminders_read_only: false,
+            active_task: None,
+            task_popup_shown: false,
+            task_sound_played_for: None,
         }
+    }
+
+    pub fn with_reminders(mut self, mut reminders: RemindersStore, read_only: bool) -> Self {
+        reminders.sanitize_after_load(
+            &self.last_signals.local_date,
+            self.last_signals.local_minutes_of_day,
+            self.last_signals.now_wall_epoch_ms,
+        );
+        self.reminders = reminders;
+        self.reminders_read_only = read_only;
+        self
+    }
+
+    pub fn reminders(&self) -> &RemindersStore {
+        &self.reminders
     }
 
     pub fn settings(&self) -> &Settings {
@@ -394,11 +433,12 @@ impl Engine {
             }
         }
 
+        let is_tick = matches!(cmd, Command::Tick);
         // Charge elapsed time under the old state, then apply the user command.
         // Only ticks may trigger automatic transitions, so a pause or skip at
         // the deadline takes precedence over a reminder or a Windows lock.
         if !cycle_just_reset && !pause_just_expired && !was_suspended && !was_waiting_for_os_lock {
-            self.advance_time(raw_delta, &signals, matches!(cmd, Command::Tick), &mut effects);
+            self.advance_time(raw_delta, &signals, is_tick, &mut effects);
         }
 
         match cmd {
@@ -502,6 +542,108 @@ impl Engine {
                 self.ms_since_last_flush = 0;
                 effects.push(EngineEffect::WipeStatsStorage);
             }
+            Command::AddTaskReminder(input) => {
+                if !self.reminders_read_only
+                    && self
+                        .reminders
+                        .add(
+                            input,
+                            &signals.local_date,
+                            signals.local_minutes_of_day,
+                            signals.now_wall_epoch_ms,
+                        )
+                        .is_some()
+                {
+                    effects.push(EngineEffect::SaveReminders);
+                }
+            }
+            Command::UpdateTaskReminder(id, input) => {
+                if !self.reminders_read_only
+                    && self.reminders.update(
+                        id,
+                        input,
+                        &signals.local_date,
+                        signals.local_minutes_of_day,
+                        signals.now_wall_epoch_ms,
+                    )
+                {
+                    if self.active_task.as_ref().is_some_and(|t| t.id == id) {
+                        self.clear_active_task(&mut effects);
+                    }
+                    effects.push(EngineEffect::SaveReminders);
+                }
+            }
+            Command::ToggleTaskReminder(id) => {
+                if !self.reminders_read_only
+                    && self.reminders.toggle(
+                        id,
+                        &signals.local_date,
+                        signals.local_minutes_of_day,
+                        signals.now_wall_epoch_ms,
+                    )
+                {
+                    if self.active_task.as_ref().is_some_and(|t| t.id == id) {
+                        self.clear_active_task(&mut effects);
+                    }
+                    effects.push(EngineEffect::SaveReminders);
+                }
+            }
+            Command::DeleteTaskReminder(id) => {
+                if !self.reminders_read_only && self.reminders.delete(id) {
+                    if self.active_task.as_ref().is_some_and(|t| t.id == id) {
+                        self.clear_active_task(&mut effects);
+                    }
+                    effects.push(EngineEffect::SaveReminders);
+                }
+            }
+            Command::ClearCompletedTaskReminders => {
+                if !self.reminders_read_only && self.reminders.clear_completed() {
+                    effects.push(EngineEffect::SaveReminders);
+                }
+            }
+            Command::CompleteTaskReminder(id) => {
+                if self.reminders.complete(
+                    id,
+                    &signals.local_date,
+                    signals.local_minutes_of_day,
+                    signals.now_wall_epoch_ms,
+                ) {
+                    if self.active_task.as_ref().is_some_and(|t| t.id == id) {
+                        self.clear_active_task(&mut effects);
+                    }
+                    if !self.reminders_read_only {
+                        effects.push(EngineEffect::SaveReminders);
+                    }
+                }
+            }
+            Command::SnoozeTaskReminder(id, minutes) => {
+                if self
+                    .reminders
+                    .snooze(id, minutes, signals.now_wall_epoch_ms)
+                {
+                    if self.active_task.as_ref().is_some_and(|t| t.id == id) {
+                        self.clear_active_task(&mut effects);
+                    }
+                    if !self.reminders_read_only {
+                        effects.push(EngineEffect::SaveReminders);
+                    }
+                }
+            }
+            Command::DismissTaskReminder(id) => {
+                if self.reminders.dismiss(
+                    id,
+                    &signals.local_date,
+                    signals.local_minutes_of_day,
+                    signals.now_wall_epoch_ms,
+                ) {
+                    if self.active_task.as_ref().is_some_and(|t| t.id == id) {
+                        self.clear_active_task(&mut effects);
+                    }
+                    if !self.reminders_read_only {
+                        effects.push(EngineEffect::SaveReminders);
+                    }
+                }
+            }
         }
 
         // 6. Periodic batched stats flush (at most once per 60s when dirty)
@@ -546,9 +688,69 @@ impl Engine {
             effects.push(EngineEffect::ShowGentleReminder);
         }
 
+        self.sync_task_reminders(&signals, is_tick, &mut effects);
+
         self.last_signals = signals;
         self.revision = self.revision.saturating_add(1);
         effects
+    }
+
+    fn clear_active_task(&mut self, effects: &mut Vec<EngineEffect>) {
+        self.active_task = None;
+        if self.task_popup_shown {
+            self.task_popup_shown = false;
+            effects.push(EngineEffect::HideTaskReminder);
+        }
+    }
+
+    fn sync_task_reminders(
+        &mut self,
+        signals: &ActivitySignals,
+        is_tick: bool,
+        effects: &mut Vec<EngineEffect>,
+    ) {
+        let suspended = Self::is_suspended(signals);
+        let dnd_blocked = self.settings.respect_dnd && signals.dnd;
+        let blocked = suspended || self.phase == Phase::BreakActive || dnd_blocked;
+
+        if !blocked && self.active_task.is_none() && is_tick {
+            let (due, mutated) = self.reminders.poll_due(
+                &signals.local_date,
+                signals.local_minutes_of_day,
+                signals.now_wall_epoch_ms,
+            );
+            if mutated && !self.reminders_read_only && !effects.contains(&EngineEffect::SaveReminders)
+            {
+                effects.push(EngineEffect::SaveReminders);
+            }
+            if let Some(popup) = due {
+                self.active_task = Some(popup);
+            }
+        } else if let Some(active) = self.active_task.as_mut() {
+            let late_ms = signals.now_wall_epoch_ms.saturating_sub(active.due_epoch_ms).max(0);
+            active.late_minutes = (late_ms / 60_000).min(i64::from(u32::MAX)) as u32;
+        }
+
+        if blocked {
+            if self.task_popup_shown {
+                self.task_popup_shown = false;
+                effects.push(EngineEffect::HideTaskReminder);
+            }
+        } else if let Some(active) = &self.active_task {
+            if !self.task_popup_shown {
+                self.task_popup_shown = true;
+                effects.push(EngineEffect::ShowTaskReminder);
+                if active.sound_enabled
+                    && self.task_sound_played_for != Some((active.id, active.due_epoch_ms))
+                {
+                    self.task_sound_played_for = Some((active.id, active.due_epoch_ms));
+                    effects.push(EngineEffect::PlaySound(
+                        self.settings.sound_preset,
+                        self.settings.sound_volume,
+                    ));
+                }
+            }
+        }
     }
 
     fn hide_visuals(&mut self, effects: &mut Vec<EngineEffect>) {
@@ -1049,6 +1251,8 @@ impl Engine {
             streak_current: streaks.current,
             streak_best: streaks.best,
             storage_error: self.storage_error.clone(),
+            reminders: self.reminders.items.clone(),
+            active_task: self.active_task.clone(),
         }
     }
 }

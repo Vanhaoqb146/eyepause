@@ -102,6 +102,43 @@ export interface EngineSnapshot {
   streak_current: number;
   streak_best: number;
   storage_error: string | null;
+  reminders: TaskReminder[];
+  active_task: ActiveTaskPopup | null;
+}
+
+export type ReminderSchedule =
+  | { type: "countdown"; delay_minutes: number }
+  | { type: "once_at"; date: string; minutes_of_day: number }
+  | { type: "daily"; minutes_of_day: number }
+  | { type: "workdays"; minutes_of_day: number }
+  | { type: "interval"; every_minutes: number };
+
+export interface TaskReminderInput {
+  title: string;
+  schedule: ReminderSchedule;
+  sound_enabled: boolean;
+}
+
+export interface TaskReminder {
+  id: number;
+  title: string;
+  schedule: ReminderSchedule;
+  enabled: boolean;
+  completed: boolean;
+  completed_today_date: string | null;
+  next_due_epoch_ms: number | null;
+  snoozed_until_epoch_ms: number | null;
+  sound_enabled: boolean;
+  created_at_epoch_ms: number;
+}
+
+export interface ActiveTaskPopup {
+  id: number;
+  title: string;
+  due_epoch_ms: number;
+  late_minutes: number;
+  is_recurring: boolean;
+  sound_enabled: boolean;
 }
 
 export type FrontendAction =
@@ -117,6 +154,14 @@ export type FrontendAction =
   | { type: "toggle_compact" }
   | { type: "start_break"; id: number }
   | { type: "snooze"; id: number; minutes: number | null }
-  | { type: "skip"; id: number };
+  | { type: "skip"; id: number }
+  | { type: "add_task_reminder"; input: TaskReminderInput }
+  | { type: "update_task_reminder"; id: number; input: TaskReminderInput }
+  | { type: "toggle_task_reminder"; id: number }
+  | { type: "delete_task_reminder"; id: number }
+  | { type: "clear_completed_task_reminders" }
+  | { type: "complete_task_reminder"; id: number }
+  | { type: "snooze_task_reminder"; id: number; minutes: number }
+  | { type: "dismiss_task_reminder"; id: number };
 
-export type AppTab = "timer" | "stats" | "settings";
+export type AppTab = "timer" | "reminders" | "stats" | "settings";

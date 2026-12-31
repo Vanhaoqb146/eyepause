@@ -18,6 +18,7 @@ interface TimerViewProps {
   snapshot: EngineSnapshot;
   onAction: (action: FrontendAction) => void;
   onSaveSettings: (settings: Settings) => Promise<void>;
+  onOpenReminders?: () => void;
 }
 
 const PRESETS: Preset[] = ["standard202020", "pomodoro255", "deep_work455", "custom"];
@@ -25,7 +26,7 @@ const MODES: BreakMode[] = ["gentle", "overlay_lock", "os_lock"];
 const QUICK_WORK_MINS = [15, 30, 60];
 const QUICK_BREAK_SECS = [20, 60, 300] as const;
 
-export function TimerView({ snapshot, onAction, onSaveSettings }: TimerViewProps) {
+export function TimerView({ snapshot, onAction, onSaveSettings, onOpenReminders }: TimerViewProps) {
   const { settings, display_status, phase, break_kind } = snapshot;
   const t = getStrings(settings.language);
   const compact = settings.compact_mode;
@@ -350,7 +351,7 @@ export function TimerView({ snapshot, onAction, onSaveSettings }: TimerViewProps
         </div>
 
         {/* Centered Pill Actions */}
-        <div className={`flex flex-wrap items-center justify-center ${compact ? "gap-1.5 mt-4" : "gap-2.5 mt-6"}`}>
+        <div className={`flex flex-wrap items-center justify-center ${compact ? "gap-1.5 mt-4" : "gap-2.5 mt-4"}`}>
           {isBreakActive && snapshot.opportunity_id !== null ? (
             <button
               type="button"
@@ -496,6 +497,41 @@ export function TimerView({ snapshot, onAction, onSaveSettings }: TimerViewProps
           )}
         </div>
       </div>
+
+      {/* Subtle next task reminder chip (when active/upcoming, standard mode) */}
+      {!compact && (() => {
+        const due = snapshot.active_task;
+        const nextTask = [...snapshot.reminders]
+          .filter((r) => r.enabled && !r.completed && (r.snoozed_until_epoch_ms ?? r.next_due_epoch_ms) !== null)
+          .sort((a, b) => (a.snoozed_until_epoch_ms ?? a.next_due_epoch_ms ?? 0) - (b.snoozed_until_epoch_ms ?? b.next_due_epoch_ms ?? 0))[0];
+        if (!due && !nextTask) return null;
+        const targetTime = due
+          ? due.due_epoch_ms
+          : (nextTask!.snoozed_until_epoch_ms ?? nextTask!.next_due_epoch_ms!);
+        return (
+          <div className="flex justify-center pb-1.5">
+            <button
+              type="button"
+              onClick={onOpenReminders}
+              className="inline-flex items-center gap-1.5 max-w-full px-3 py-1 rounded-full border text-[11.5px] transition-colors hover:bg-[var(--ep-bg-soft)]"
+              style={{
+                background: due ? "var(--ep-warn-soft)" : "var(--ep-bg-elev)",
+                borderColor: due ? "var(--ep-warn)" : "var(--ep-border)",
+                color: due ? "var(--ep-warn)" : "var(--ep-muted)",
+              }}
+            >
+              <BellIcon className="size-3 shrink-0" />
+              <span className="font-medium shrink-0">
+                {due ? t.timer.dueTaskLabel : t.timer.nextTaskLabel}:
+              </span>
+              <span className="truncate font-medium" style={{ color: "var(--ep-ink)" }}>
+                {due ? due.title : nextTask!.title}
+              </span>
+              <span className="tabular-nums shrink-0">· {formatWallTime(targetTime)}</span>
+            </button>
+          </div>
+        );
+      })()}
 
       {/* Bottom Today Summary Strip */}
       <div

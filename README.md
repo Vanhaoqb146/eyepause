@@ -2,19 +2,19 @@
 
 **Tác giả:** Văn Hào - Lép Code AI ([lepcodeai.com](https://lepcodeai.com))
 
-[![Tải EyePause v1.0.2 Setup](https://img.shields.io/badge/T%E1%BA%A3i%20b%E1%BA%A3n%20c%C3%A0i%20%C4%91%E1%BA%B7t-Windows%20x64%20(Setup.exe)-2f5d50?style=for-the-badge&logo=windows)](https://github.com/Vanhaoqb146/eyepause/releases/download/v1.0.2/EyePause_1.0.2_x64-setup.exe)
-[![Tải EyePause v1.0.2 Portable](https://img.shields.io/badge/B%E1%BA%A3n%20Portable-.zip%20(Kh%C3%B4ng%20c%E1%BA%A7n%20c%C3%A0i)-4a5568?style=for-the-badge)](https://github.com/Vanhaoqb146/eyepause/releases/download/v1.0.2/EyePause_1.0.2_x64_portable.zip)
-[![GitHub Release](https://img.shields.io/badge/Release-v1.0.2-blue?style=for-the-badge)](https://github.com/Vanhaoqb146/eyepause/releases/latest)
+[![Tải EyePause v1.1.0 Setup](https://img.shields.io/badge/T%E1%BA%A3i%20b%E1%BA%A3n%20c%C3%A0i%20%C4%91%E1%BA%B7t-Windows%20x64%20(Setup.exe)-2f5d50?style=for-the-badge&logo=windows)](https://github.com/Vanhaoqb146/eyepause/releases/download/v1.1.0/EyePause_1.1.0_x64-setup.exe)
+[![Tải EyePause v1.1.0 Portable](https://img.shields.io/badge/B%E1%BA%A3n%20Portable-.zip%20(Kh%C3%B4ng%20c%E1%BA%A7n%20c%C3%A0i)-4a5568?style=for-the-badge)](https://github.com/Vanhaoqb146/eyepause/releases/download/v1.1.0/EyePause_1.1.0_x64_portable.zip)
+[![GitHub Release](https://img.shields.io/badge/Release-v1.1.0-blue?style=for-the-badge)](https://github.com/Vanhaoqb146/eyepause/releases/latest)
 
-EyePause là ứng dụng Windows giúp hình thành thói quen nghỉ mắt theo quy tắc 20–20–20 (và hỗ trợ thêm Pomodoro, Deep Work, nghỉ dài định kỳ). Core Rust, System Tray, cảnh báo trước khi nghỉ, thẻ nhắc nhẹ và màn hình khóa nghỉ mắt đa màn hình chạy hoàn toàn native, không cần WebView2 ở chế độ nền. Dashboard **Khoảng thở v2** (Tauri 2 + React + TypeScript + Tailwind CSS) chỉ được khởi tạo khi mở và hủy WebView2 ngay khi đóng cửa sổ để giữ RAM nền cực nhẹ (~2–4 MB).
+EyePause là ứng dụng Windows giúp hình thành thói quen nghỉ mắt theo quy tắc 20–20–20 (và hỗ trợ thêm Pomodoro, Deep Work, nghỉ dài định kỳ, kèm **Nhắc việc gọn nhẹ**). Core Rust, System Tray, cảnh báo trước khi nghỉ, thẻ nhắc nhẹ và màn hình khóa nghỉ mắt đa màn hình chạy hoàn toàn native, không cần WebView2 ở chế độ nền. Dashboard **Khoảng thở v2** (Tauri 2 + React + TypeScript + Tailwind CSS) chỉ được khởi tạo khi mở và hủy WebView2 ngay khi đóng cửa sổ để giữ RAM nền cực nhẹ (~2–4 MB).
 
-## Tải về & Cài đặt (Windows 10/11 x64 — v1.0.2)
+## Tải về & Cài đặt (Windows 10/11 x64 — v1.1.0)
 
 | Phiên bản | Tải trực tiếp | Dung lượng | Ghi chú |
 | --- | --- | ---: | --- |
-| **Bộ cài đặt chuẩn (Khuyên dùng)** | [EyePause_1.0.2_x64-setup.exe](https://github.com/Vanhaoqb146/eyepause/releases/download/v1.0.2/EyePause_1.0.2_x64-setup.exe) | ~2.3 MB | Cài nhanh, tạo shortcut Start Menu, giữ tùy chọn tự khởi động khi cập nhật |
-| **Bản Portable (Chạy ngay)** | [EyePause_1.0.2_x64_portable.zip](https://github.com/Vanhaoqb146/eyepause/releases/download/v1.0.2/EyePause_1.0.2_x64_portable.zip) | ~3.1 MB | Giải nén và mở `EyePause.exe`, không cần cài đặt |
-| **Mã kiểm tra toàn vẹn** | [SHA256SUMS.txt](https://github.com/Vanhaoqb146/eyepause/releases/download/v1.0.2/SHA256SUMS.txt) | 195 B | Hoặc xem toàn bộ tại [Releases](https://github.com/Vanhaoqb146/eyepause/releases/latest) |
+| **Bộ cài đặt chuẩn (Khuyên dùng)** | [EyePause_1.1.0_x64-setup.exe](https://github.com/Vanhaoqb146/eyepause/releases/download/v1.1.0/EyePause_1.1.0_x64-setup.exe) | ~2.4 MB | Cài nhanh, tạo shortcut Start Menu, giữ tùy chọn tự khởi động khi cập nhật |
+| **Bản Portable (Chạy ngay)** | [EyePause_1.1.0_x64_portable.zip](https://github.com/Vanhaoqb146/eyepause/releases/download/v1.1.0/EyePause_1.1.0_x64_portable.zip) | ~3.3 MB | Giải nén và mở `EyePause.exe`, không cần cài đặt |
+| **Mã kiểm tra toàn vẹn** | [SHA256SUMS.txt](https://github.com/Vanhaoqb146/eyepause/releases/download/v1.1.0/SHA256SUMS.txt) | 195 B | Hoặc xem toàn bộ tại [Releases](https://github.com/Vanhaoqb146/eyepause/releases/latest) |
 
 > **Lưu ý Windows SmartScreen:** Do bản phát hành cá nhân chưa ký số Authenticode, lần đầu mở có thể hiện *"Windows protected your PC"*. Bạn bấm **More info** → **Run anyway** để chạy (có thể đối chiếu mã SHA-256 trong `SHA256SUMS.txt`).
 
@@ -39,11 +39,16 @@ powershell -ExecutionPolicy Bypass -File .\scripts\build.ps1 -RunTests
 
 File thực thi sau khi build: `target\release\eyepause.exe`.
 
-Đóng gói bản phát hành v1.0.2. Bộ cài NSIS, ZIP portable và `SHA256SUMS.txt` được đặt trong `dist\release-v1.0.2\`.
+Đóng gói bản phát hành v1.1.0. Bộ cài NSIS, ZIP portable và `SHA256SUMS.txt` được đặt trong `dist\release-v1.1.0\`.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\package-release.ps1
 ```
+
+### EyePause v1.1.0
+
+- Thêm tính năng **Nhắc việc (`Reminders`)**: hẹn theo *Sau X phút*, *Theo giờ cố định* (`1 lần`, `Hằng ngày`, `Thứ 2–6`), hoặc *Lặp chu kỳ* (mỗi `N` phút), lưu cục bộ tại `%LOCALAPPDATA%\EyePause\reminders.json`.
+- Thêm thẻ popup Win32 `WS_EX_NOACTIVATE` sắc vàng riêng (`NHẮC VIỆC`) tự xếp tầng không đè popup nghỉ mắt, tự chờ hết khóa màn hình / DND, kèm nhắc tiếp ngay trên Trang chủ và mục `Nhắc việc` trên Tray menu.
 
 ### EyePause v1.0.2
 

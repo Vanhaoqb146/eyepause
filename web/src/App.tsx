@@ -14,6 +14,7 @@ import {
 } from "./api";
 import { Header } from "./components/Header";
 import { OnboardingView } from "./components/OnboardingView";
+import { RemindersView } from "./components/RemindersView";
 import { SettingsView } from "./components/SettingsView";
 import { StatsView } from "./components/StatsView";
 import { TimerView } from "./components/TimerView";
@@ -43,7 +44,7 @@ export function App() {
     });
     void takePendingTab().then((tab) => {
       if (!mounted) return;
-      if (tab === "stats" || tab === "settings" || tab === "timer") {
+      if (tab === "stats" || tab === "settings" || tab === "timer" || tab === "reminders") {
         setActiveTab(tab);
       }
     });
@@ -54,7 +55,7 @@ export function App() {
     });
     const unsubNav = subscribeNavigate((tab) => {
       if (!mounted) return;
-      if (tab === "stats" || tab === "settings" || tab === "timer") {
+      if (tab === "stats" || tab === "settings" || tab === "timer" || tab === "reminders") {
         setActiveTab(tab);
       }
     });
@@ -124,7 +125,14 @@ export function App() {
 
       <main className="flex-1 min-h-0">
         {activeTab === "timer" || snapshot.settings.compact_mode ? (
-          <TimerView snapshot={snapshot} onAction={handleAction} onSaveSettings={handleSaveSettings} />
+          <TimerView
+            snapshot={snapshot}
+            onAction={handleAction}
+            onSaveSettings={handleSaveSettings}
+            onOpenReminders={() => setActiveTab("reminders")}
+          />
+        ) : activeTab === "reminders" ? (
+          <RemindersView snapshot={snapshot} onAction={handleAction} />
         ) : activeTab === "stats" ? (
           <StatsView snapshot={snapshot} />
         ) : (

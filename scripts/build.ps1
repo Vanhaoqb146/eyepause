@@ -19,14 +19,17 @@ if (-not (Get-Command cargo -ErrorAction SilentlyContinue)) {
 
 # Auto-detect MSVC / Windows SDK
 if (-not (Get-Command cl.exe -ErrorAction SilentlyContinue)) {
-    $portableRoot = Join-Path $env:LOCALAPPDATA 'Temp\eyepause-toolchain'
+    $portableRoot = @(
+        (Join-Path $env:LOCALAPPDATA 'eyepause-toolchain'),
+        (Join-Path $env:LOCALAPPDATA 'Temp\eyepause-toolchain')
+    ) | Where-Object { Test-Path (Join-Path $_ 'msvc\Contents\VC\Tools\MSVC\14.44.35207\bin\Hostx64\x64\cl.exe') } | Select-Object -First 1
+    if (-not $portableRoot) {
+        throw "cl.exe not found in PATH or portable toolchain"
+    }
     $vc = Join-Path $portableRoot 'msvc\Contents\VC\Tools\MSVC\14.44.35207'
     $sdk = Join-Path $portableRoot 'microsoft.windows.sdk.cpp\c'
     $target = Join-Path $portableRoot 'microsoft.windows.sdk.cpp.x64\c'
     $sdkVersion = '10.0.26100.0'
-    if (-not (Test-Path (Join-Path $vc 'bin\Hostx64\x64\cl.exe'))) {
-        throw "cl.exe not found in PATH or portable toolchain at $portableRoot"
-    }
     $compiler = Join-Path $vc 'bin\Hostx64\x64'
     $sdkBin = Join-Path $sdk "bin\$sdkVersion\x64"
     $env:Path = "$compiler;$sdkBin;$env:Path"

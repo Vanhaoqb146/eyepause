@@ -3,7 +3,8 @@
 mod win;
 
 use eyepause_core::{
-    BreakMode, Command, EngineSnapshot, Preset, Settings, SoundPreset, Storage, ThemeMode,
+    BreakMode, Command, EngineSnapshot, Preset, Settings, SoundPreset, Storage, TaskReminderInput,
+    ThemeMode,
 };
 use serde::Deserialize;
 use std::cell::{Cell, RefCell};
@@ -38,6 +39,14 @@ enum FrontendAction {
     StartBreak { id: u64 },
     Snooze { id: u64, minutes: Option<u32> },
     Skip { id: u64 },
+    AddTaskReminder { input: TaskReminderInput },
+    UpdateTaskReminder { id: u64, input: TaskReminderInput },
+    ToggleTaskReminder { id: u64 },
+    DeleteTaskReminder { id: u64 },
+    ClearCompletedTaskReminders,
+    CompleteTaskReminder { id: u64 },
+    SnoozeTaskReminder { id: u64, minutes: u32 },
+    DismissTaskReminder { id: u64 },
 }
 
 fn with_host<R>(f: impl FnOnce(&HostHandle) -> R) -> Result<R, String> {
@@ -129,6 +138,30 @@ fn dispatch_action(app: AppHandle, action: FrontendAction) -> Result<EngineSnaps
                 core.run_command(Command::Snooze(id, minutes))
             }
             FrontendAction::Skip { id } => core.run_command(Command::Skip(id)),
+            FrontendAction::AddTaskReminder { input } => {
+                core.run_command(Command::AddTaskReminder(input))
+            }
+            FrontendAction::UpdateTaskReminder { id, input } => {
+                core.run_command(Command::UpdateTaskReminder(id, input))
+            }
+            FrontendAction::ToggleTaskReminder { id } => {
+                core.run_command(Command::ToggleTaskReminder(id))
+            }
+            FrontendAction::DeleteTaskReminder { id } => {
+                core.run_command(Command::DeleteTaskReminder(id))
+            }
+            FrontendAction::ClearCompletedTaskReminders => {
+                core.run_command(Command::ClearCompletedTaskReminders)
+            }
+            FrontendAction::CompleteTaskReminder { id } => {
+                core.run_command(Command::CompleteTaskReminder(id))
+            }
+            FrontendAction::SnoozeTaskReminder { id, minutes } => {
+                core.run_command(Command::SnoozeTaskReminder(id, minutes))
+            }
+            FrontendAction::DismissTaskReminder { id } => {
+                core.run_command(Command::DismissTaskReminder(id))
+            }
         }
     })?;
     sync_window_appearance(&app, &snap);
@@ -182,16 +215,16 @@ fn open_website() {
     win::activity::open_author_website();
 }
 
-fn open_dashboard(app: &AppHandle, open_settings: bool) {
-    if open_settings {
-        PENDING_TAB.with(|slot| *slot.borrow_mut() = Some("settings".to_owned()));
+fn open_dashboard(app: &AppHandle, target_tab: Option<&str>) {
+    if let Some(tab) = target_tab {
+        PENDING_TAB.with(|slot| *slot.borrow_mut() = Some(tab.to_owned()));
     }
     if let Some(window) = app.get_webview_window("dashboard") {
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
-        if open_settings {
-            let _ = window.emit("eyepause-navigate", "settings");
+        if let Some(tab) = target_tab {
+            let _ = window.emit("eyepause-navigate", tab);
         }
         return;
     }
@@ -258,8 +291,8 @@ fn main() {
         .setup(move |app| {
             let handle = app.handle().clone();
             let host = HostHandle::try_create(move |event| match event {
-                HostCallbackEvent::OpenDashboard(open_settings) => {
-                    open_dashboard(&handle, open_settings);
+                HostCallbackEvent::OpenDashboard(tab) => {
+                    open_dashboard(&handle, Some(tab));
                 }
                 HostCallbackEvent::SnapshotChanged(snap) => {
                     if let Some(window) = handle.get_webview_window("dashboard") {
@@ -279,7 +312,7 @@ fn main() {
             HOST.with(|slot| slot.replace(Some(host)));
 
             if !background {
-                open_dashboard(app.handle(), false);
+                open_dashboard(app.handle(), None);
             }
             Ok(())
         })

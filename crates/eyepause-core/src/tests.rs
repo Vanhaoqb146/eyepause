@@ -1,6 +1,6 @@
 use crate::{
     ActivitySignals, BreakKind, BreakMode, Command, DisplayStatus, Engine, EngineEffect, Phase,
-    Preset, Settings, StatsStore, Storage,
+    Preset, ReminderSchedule, RemindersStore, Settings, StatsStore, Storage, TaskReminderInput,
 };
 
 fn base_signals(now_wall_ms: i64) -> ActivitySignals {
@@ -405,4 +405,191 @@ fn updating_work_duration_updates_current_working_cycle() {
     assert_eq!(snap.remaining_ms, 45 * 60_000);
     assert_eq!(snap.total_ms, 45 * 60_000);
     assert_eq!(snap.settings.short_break_seconds, 300);
+}
+
+#[test]
+fn task_reminder_countdown_triggers_snoozes_completes_and_persists() {
+    let dir = std::env::temp_dir().join(format!(
+        "eyepause-reminders-test-{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let storage = Storage::new(dir.clone());
+
+    let mut now_awake = 0u64;
+    let wall0 = 1_798_527_600_000i64; // whole minute boundary
+    let mut engine = Engine::new(Settings::default(), StatsStore::default(), now_awake, base_signals(wall0), None);
+
+    let fx = engine.handle(
+        Command::AddTaskReminder(TaskReminderInput {
+            title: "  Uống   nước ".to_owned(),
+            schedule: ReminderSchedule::Countdown { delay_minutes: 10 },
+            sound_enabled: true,
+        }),
+        now_awake,
+        base_signals(wall0),
+    );
+    assert!(fx.contains(&EngineEffect::SaveReminders));
+    assert_eq!(engine.reminders().items.len(), 1);
+    assert_eq!(engine.reminders().items[0].title, "Uống nước");
+    let id = engine.reminders().items[0].id;
+
+    // 9m59s: not due yet
+    let fx = step(&mut engine, &mut now_awake, 9 * 60_000 + 59_000, base_signals(wall0 + 9 * 60_000 + 59_000));
+    assert!(!fx.contains(&EngineEffect::ShowTaskReminder));
+    assert!(engine.snapshot(None).active_task.is_none());
+
+    // 10m00s: due and plays sound once
+    let fx = step(&mut engine, &mut now_awake, 1_000, base_signals(wall0 + 10 * 60_000));
+    assert!(fx.contains(&EngineEffect::ShowTaskReminder));
+    assert!(fx.iter().any(|e| matches!(e, EngineEffect::PlaySound(_, _))));
+    assert_eq!(engine.snapshot(None).active_task.as_ref().unwrap().id, id);
+
+    // Snooze 5 minutes
+    let fx = engine.handle(Command::SnoozeTaskReminder(id, 5), now_awake, base_signals(wall0 + 10 * 60_000));
+    assert!(fx.contains(&EngineEffect::HideTaskReminder));
+    assert!(engine.snapshot(None).active_task.is_none());
+
+    // 5m later: re-triggers
+    let fx = step(&mut engine, &mut now_awake, 5 * 60_000, base_signals(wall0 + 15 * 60_000));
+    assert!(fx.contains(&EngineEffect::ShowTaskReminder));
+
+    // Complete -> persisted
+    let fx = engine.handle(Command::CompleteTaskReminder(id), now_awake, base_signals(wall0 + 15 * 60_000));
+    assert!(fx.contains(&EngineEffect::HideTaskReminder));
+    assert!(fx.contains(&EngineEffect::SaveReminders));
+    assert!(engine.reminders().items[0].completed);
+    assert!(!engine.reminders().items[0].enabled);
+
+    storage.save_reminders(engine.reminders()).unwrap();
+    let loaded = storage.load_reminders();
+    assert_eq!(loaded.value.items.len(), 1);
+    assert!(loaded.value.items[0].completed);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn task_reminder_daily_and_workdays_handle_sleep_grace_and_next_slot() {
+    // 2027-01-01 is Friday
+    let wall0 = 1_798_786_800_000i64;
+    let mut sig = ActivitySignals {
+        local_date: "2027-01-01".to_owned(),
+        local_minutes_of_day: 14 * 60, // 14:00
+        now_wall_epoch_ms: wall0,
+        ..Default::default()
+    };
+    let mut now_awake = 0u64;
+    let mut engine = Engine::new(Settings::default(), StatsStore::default(), now_awake, sig.clone(), None);
+
+    // Workdays reminder at 14:30
+    engine.handle(
+        Command::AddTaskReminder(TaskReminderInput {
+            title: "Gửi báo cáo".to_owned(),
+            schedule: ReminderSchedule::Workdays { minutes_of_day: 14 * 60 + 30 },
+            sound_enabled: false,
+        }),
+        now_awake,
+        sig.clone(),
+    );
+    let id = engine.reminders().items[0].id;
+
+    // Sleep across 14:30 -> wake up at 14:50 (20 min late, within 2h grace)
+    sig.local_minutes_of_day = 14 * 60 + 50;
+    sig.now_wall_epoch_ms = wall0 + 50 * 60_000;
+    let fx = step(&mut engine, &mut now_awake, 1_000, sig.clone());
+    assert!(fx.contains(&EngineEffect::ShowTaskReminder));
+    assert_eq!(engine.snapshot(None).active_task.as_ref().unwrap().late_minutes, 20);
+
+    // Completing on Friday advances Workdays schedule to Monday 2027-01-04 (+3 days)
+    engine.handle(Command::CompleteTaskReminder(id), now_awake, sig.clone());
+    let next_due = engine.reminders().items[0].next_due_epoch_ms.unwrap();
+    let expected_monday = wall0 + (3 * 1440 + 30) * 60_000;
+    assert_eq!(next_due, expected_monday);
+
+    // If PC stayed off well past Monday 14:30 + 2h (e.g., Monday 18:00), poll_due skips stale slot to Tuesday
+    sig.local_date = "2027-01-04".to_owned();
+    sig.local_minutes_of_day = 18 * 60;
+    sig.now_wall_epoch_ms = wall0 + (3 * 1440 + 4 * 60) * 60_000;
+    let fx = step(&mut engine, &mut now_awake, 1_000, sig.clone());
+    assert!(!fx.contains(&EngineEffect::ShowTaskReminder));
+    assert!(fx.contains(&EngineEffect::SaveReminders));
+    let tuesday_due = engine.reminders().items[0].next_due_epoch_ms.unwrap();
+    assert_eq!(tuesday_due, wall0 + (4 * 1440 + 30) * 60_000);
+}
+
+#[test]
+fn task_reminder_ignores_eye_pause_and_defers_around_break_active_and_dnd() {
+    let mut settings = Settings::default();
+    settings.break_mode = BreakMode::OverlayLock;
+    settings.respect_dnd = true;
+    let wall0 = 1_798_527_600_000i64;
+    let mut now_awake = 0u64;
+    let mut store = RemindersStore::default();
+    store.add(
+        TaskReminderInput {
+            title: "Họp daily".to_owned(),
+            schedule: ReminderSchedule::Countdown { delay_minutes: 5 },
+            sound_enabled: true,
+        },
+        "2026-12-29",
+        14 * 60,
+        wall0,
+    );
+
+    let mut engine = Engine::new(settings, StatsStore::default(), now_awake, base_signals(wall0), None)
+        .with_reminders(store, false);
+
+    // Pause eye-care reminders: task reminders STILL trigger!
+    engine.handle(Command::TogglePause, now_awake, base_signals(wall0));
+    let fx = step(&mut engine, &mut now_awake, 5 * 60_000, base_signals(wall0 + 5 * 60_000));
+    assert!(fx.contains(&EngineEffect::ShowTaskReminder));
+
+    // DND activates -> task popup hides cleanly
+    let mut dnd_sig = base_signals(wall0 + 5 * 60_000 + 5_000);
+    dnd_sig.dnd = true;
+    let fx = step(&mut engine, &mut now_awake, 5_000, dnd_sig);
+    assert!(fx.contains(&EngineEffect::HideTaskReminder));
+
+    // DND clears -> task popup re-surfaces WITHOUT replaying duplicate sound for the same occurrence
+    let fx = step(&mut engine, &mut now_awake, 5_000, base_signals(wall0 + 5 * 60_000 + 10_000));
+    assert!(fx.contains(&EngineEffect::ShowTaskReminder));
+    assert!(!fx.iter().any(|e| matches!(e, EngineEffect::PlaySound(_, _))));
+
+    // Manual OverlayLock break starts -> task popup hides, then re-surfaces when break finishes
+    let fx = engine.handle(Command::BreakNow, now_awake, base_signals(wall0 + 5 * 60_000 + 10_000));
+    assert!(fx.contains(&EngineEffect::ShowOverlayLock));
+    assert!(fx.contains(&EngineEffect::HideTaskReminder));
+
+    let fx = step(&mut engine, &mut now_awake, 20_000, base_signals(wall0 + 5 * 60_000 + 30_000));
+    assert!(fx.contains(&EngineEffect::HideVisuals));
+    assert!(fx.contains(&EngineEffect::ShowTaskReminder));
+}
+
+#[test]
+fn task_reminder_interval_reschedules_on_complete_and_dismiss() {
+    let wall0 = 1_798_527_600_000i64;
+    let mut now_awake = 0u64;
+    let mut engine = Engine::new(Settings::default(), StatsStore::default(), now_awake, base_signals(wall0), None);
+    engine.handle(
+        Command::AddTaskReminder(TaskReminderInput {
+            title: "Uống nước".to_owned(),
+            schedule: ReminderSchedule::Interval { every_minutes: 30 },
+            sound_enabled: false,
+        }),
+        now_awake,
+        base_signals(wall0),
+    );
+    let id = engine.reminders().items[0].id;
+
+    let fx = step(&mut engine, &mut now_awake, 30 * 60_000, base_signals(wall0 + 30 * 60_000));
+    assert!(fx.contains(&EngineEffect::ShowTaskReminder));
+
+    engine.handle(Command::DismissTaskReminder(id), now_awake, base_signals(wall0 + 30 * 60_000));
+    assert_eq!(
+        engine.reminders().items[0].next_due_epoch_ms,
+        Some(wall0 + 60 * 60_000)
+    );
 }

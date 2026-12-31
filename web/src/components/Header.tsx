@@ -2,6 +2,7 @@ import { getStrings } from "../i18n";
 import type { AppTab, EngineSnapshot, FrontendAction } from "../types";
 import {
   ChartIcon,
+  ChecklistIcon,
   ClockIcon,
   CompactIcon,
   ExpandIcon,
@@ -26,28 +27,37 @@ export function Header({ snapshot, activeTab, isDark, onTabChange, onAction }: H
   const compact = snapshot.settings.compact_mode;
   const soundOn = snapshot.settings.sound_on_end || snapshot.settings.sound_on_start;
 
-  const navItems: { id: AppTab; label: string; icon: React.ReactNode }[] = [
+  const activeReminderCount = snapshot.reminders.filter((r) => r.enabled && !r.completed).length;
+  const hasDueTask = snapshot.active_task !== null;
+
+  const navItems: { id: AppTab; label: string; icon: React.ReactNode; badge?: number }[] = [
     { id: "timer", label: t.nav.timer, icon: <ClockIcon className="size-3.5" /> },
+    {
+      id: "reminders",
+      label: t.nav.reminders,
+      icon: <ChecklistIcon className="size-3.5" />,
+      badge: activeReminderCount > 0 ? activeReminderCount : undefined,
+    },
     { id: "stats", label: t.nav.stats, icon: <ChartIcon className="size-3.5" /> },
     { id: "settings", label: t.nav.settings, icon: <SettingsIcon className="size-3.5" /> },
   ];
 
   return (
-    <header className="flex items-center justify-between gap-3 px-5 pt-4 pb-2 shrink-0">
-      <div className="flex items-center gap-2.5 min-w-0">
+    <header className="flex items-center justify-between gap-2 px-5 pt-4 pb-2 shrink-0">
+      <div className="flex items-center gap-2 shrink-0">
         <div
           className="grid size-8 place-items-center rounded-xl shrink-0"
           style={{ background: "var(--ep-accent-soft)", color: "var(--ep-accent)" }}
         >
           <EyePauseLogo className="size-[18px]" />
         </div>
-        <span className="font-semibold tracking-tight text-[15px] truncate">EyePause</span>
+        <span className="font-semibold tracking-tight text-[15px] whitespace-nowrap">EyePause</span>
       </div>
 
       {!compact && (
         <nav
           aria-label="Primary"
-          className="flex items-center gap-1 p-1 rounded-full border"
+          className="flex items-center gap-0.5 p-1 rounded-full border shrink-0"
           style={{ background: "var(--ep-bg-pill)", borderColor: "var(--ep-border)" }}
         >
           {navItems.map((item) => {
@@ -57,7 +67,7 @@ export function Header({ snapshot, activeTab, isDark, onTabChange, onAction }: H
                 key={item.id}
                 type="button"
                 onClick={() => onTabChange(item.id)}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[13px] font-medium transition-colors"
+                className="flex items-center gap-1 px-2.5 py-1 rounded-full text-[12.5px] font-medium transition-colors whitespace-nowrap"
                 style={{
                   background: active ? "var(--ep-bg-elev)" : "transparent",
                   color: active ? "var(--ep-ink)" : "var(--ep-muted)",
@@ -66,6 +76,17 @@ export function Header({ snapshot, activeTab, isDark, onTabChange, onAction }: H
               >
                 {item.icon}
                 <span>{item.label}</span>
+                {item.badge !== undefined && (
+                  <span
+                    className="px-1.5 rounded-full text-[10px] font-semibold tabular-nums leading-4"
+                    style={{
+                      background: hasDueTask ? "var(--ep-warn-soft)" : "var(--ep-accent-soft)",
+                      color: hasDueTask ? "var(--ep-warn)" : "var(--ep-accent)",
+                    }}
+                  >
+                    {item.badge}
+                  </span>
+                )}
               </button>
             );
           })}

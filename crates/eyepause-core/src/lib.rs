@@ -1,8 +1,12 @@
+pub mod reminders;
 pub mod settings;
 pub mod state;
 pub mod stats;
 pub mod storage;
 
+pub use reminders::{
+    ActiveTaskPopup, ReminderSchedule, RemindersStore, TaskReminder, TaskReminderInput,
+};
 pub use settings::{
     BreakMode, Language, OverlayLockLevel, Preset, SCHEMA_VERSION, Settings, SoundPreset, ThemeMode,
 };

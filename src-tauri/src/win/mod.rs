@@ -4,6 +4,7 @@ pub mod autostart;
 pub mod canvas;
 pub mod host;
 pub mod overlay;
+pub mod task_popup;
 pub mod tray;
 
 use std::ffi::OsStr;

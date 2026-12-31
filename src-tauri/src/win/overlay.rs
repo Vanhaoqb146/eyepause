@@ -127,6 +127,14 @@ impl OverlayManager {
         &self.hwnds
     }
 
+    pub fn stacked_bottom_margin(&self) -> i32 {
+        match self.kind {
+            ActiveKind::PreBreak => 18 + 82 + 12,
+            ActiveKind::Gentle => 18 + 224 + 12,
+            ActiveKind::None | ActiveKind::OverlayLock => 18,
+        }
+    }
+
     pub fn show_pre_break(&mut self, snap: &EngineSnapshot, dark: bool, is_preview: bool) {
         self.hide_all();
         self.is_preview = is_preview;
@@ -321,7 +329,7 @@ fn register_classes(instance: HINSTANCE) {
     });
 }
 
-fn create_popup(
+pub(super) fn create_popup(
     instance: HINSTANCE,
     class_name: &str,
     rect: RECT,
@@ -363,6 +371,15 @@ fn create_popup(
 }
 
 fn work_area_bottom_right(dip_w: i32, dip_h: i32, dip_margin: i32) -> RECT {
+    work_area_bottom_right_offset(dip_w, dip_h, dip_margin, dip_margin)
+}
+
+pub(super) fn work_area_bottom_right_offset(
+    dip_w: i32,
+    dip_h: i32,
+    dip_margin_right: i32,
+    dip_margin_bottom: i32,
+) -> RECT {
     let fg = unsafe { GetForegroundWindow() };
     let mon = unsafe { MonitorFromWindow(fg, MONITOR_DEFAULTTOPRIMARY) };
     let mut info = MONITORINFO {
@@ -373,16 +390,17 @@ fn work_area_bottom_right(dip_w: i32, dip_h: i32, dip_margin: i32) -> RECT {
     let dpi = get_monitor_dpi_scale(fg);
     let w = ((dip_w as f32) * dpi).round() as i32;
     let h = ((dip_h as f32) * dpi).round() as i32;
-    let m = ((dip_margin as f32) * dpi).round() as i32;
+    let mr = ((dip_margin_right as f32) * dpi).round() as i32;
+    let mb = ((dip_margin_bottom as f32) * dpi).round() as i32;
     RECT {
-        left: info.rcWork.right - w - m,
-        top: info.rcWork.bottom - h - m,
-        right: info.rcWork.right - m,
-        bottom: info.rcWork.bottom - m,
+        left: info.rcWork.right - w - mr,
+        top: info.rcWork.bottom - h - mb,
+        right: info.rcWork.right - mr,
+        bottom: info.rcWork.bottom - mb,
     }
 }
 
-fn get_monitor_dpi_scale(hwnd: HWND) -> f32 {
+pub(super) fn get_monitor_dpi_scale(hwnd: HWND) -> f32 {
     let dpi = if hwnd.is_null() {
         96
     } else {

@@ -1,3 +1,4 @@
+use crate::reminders::RemindersStore;
 use crate::settings::{SCHEMA_VERSION, Settings};
 use crate::stats::StatsStore;
 use serde::{Deserialize, Serialize};
@@ -43,6 +44,10 @@ impl Storage {
         self.dir.join("stats.json")
     }
 
+    fn reminders_path(&self) -> PathBuf {
+        self.dir.join("reminders.json")
+    }
+
     pub fn load_settings(&self) -> LoadedValue<Settings> {
         let mut loaded: LoadedValue<Settings> = load_versioned(&self.settings_path());
         loaded.value = loaded.value.sanitized();
@@ -61,6 +66,15 @@ impl Storage {
     pub fn save_stats(&self, stats: &StatsStore) -> io::Result<()> {
         fs::create_dir_all(&self.dir)?;
         atomic_write_json(&self.stats_path(), stats)
+    }
+
+    pub fn load_reminders(&self) -> LoadedValue<RemindersStore> {
+        load_versioned(&self.reminders_path())
+    }
+
+    pub fn save_reminders(&self, reminders: &RemindersStore) -> io::Result<()> {
+        fs::create_dir_all(&self.dir)?;
+        atomic_write_json(&self.reminders_path(), reminders)
     }
 
     /// Epoch-safe stats wipe: writes an empty store and removes the backup copy
